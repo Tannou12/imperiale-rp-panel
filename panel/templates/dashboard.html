@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — {{ joueur.nom }}{% endblock %}
+{% block page_title %}<i class="fas fa-th-large me-2"></i>Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <!-- Carte identité -->
+  <div class="col-12">
+    <div class="player-header-card">
+      <div class="player-avatar-lg">{{ joueur.nom[0].upper() }}</div>
+      <div class="player-header-info">
+        <h3 class="mb-0">{{ joueur.nom }}</h3>
+        <div class="d-flex flex-wrap gap-2 mt-1">
+          <span class="badge metier-badge" style="background:{{ metier_info.color|int|hex_color }}">
+            {{ metier_info.label }}
+          </span>
+          {% if joueur.en_prison %}
+          <span class="badge bg-danger"><i class="fas fa-lock me-1"></i>En prison ({{ joueur.minutes_prison }} min)</span>
+          {% else %}
+          <span class="badge bg-success"><i class="fas fa-check me-1"></i>Libre</span>
+          {% endif %}
+          {% if gang %}
+          <span class="badge bg-dark border border-secondary">[{{ gang.tag }}] {{ gang.nom }} — {{ gang.grade }}</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="ms-auto text-end d-none d-md-block">
+        <div class="text-muted small">Membre depuis</div>
+        <div class="fw-bold">{{ joueur.created_at[:10] }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Stats finances -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon text-warning"><i class="fas fa-money-bill-wave"></i></div>
+      <div class="stat-value">${{ "{:,}".format(joueur.argent_cash) }}</div>
+      <div class="stat-label">Cash</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon text-success"><i class="fas fa-university"></i></div>
+      <div class="stat-value">${{ "{:,}".format(joueur.argent_banque) }}</div>
+      <div class="stat-label">Banque</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon text-warning"><i class="fab fa-bitcoin"></i></div>
+      <div class="stat-value">₿{{ "%.4f"|format(joueur.crypto_btc) }}</div>
+      <div class="stat-label">Bitcoin</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon text-info"><i class="fas fa-coins"></i></div>
+      <div class="stat-value">${{ "{:,}".format(joueur.argent_cash + joueur.argent_banque) }}</div>
+      <div class="stat-label">Fortune totale</div>
+    </div>
+  </div>
+</div>
+
+<!-- Besoins RP -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-4">
+    <div class="needs-card">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span><i class="fas fa-heart text-danger me-2"></i>Santé</span>
+        <span class="fw-bold">{{ joueur.sante }}/100</span>
+      </div>
+      <div class="progress" style="height:8px">
+        <div class="progress-bar bg-danger" style="width:{{ joueur.sante }}%"></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="needs-card">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span><i class="fas fa-hamburger text-warning me-2"></i>Faim</span>
+        <span class="fw-bold">{{ joueur.faim }}/100</span>
+      </div>
+      <div class="progress" style="height:8px">
+        <div class="progress-bar bg-warning" style="width:{{ joueur.faim }}%"></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="needs-card">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span><i class="fas fa-tint text-info me-2"></i>Soif</span>
+        <span class="fw-bold">{{ joueur.soif }}/100</span>
+      </div>
+      <div class="progress" style="height:8px">
+        <div class="progress-bar bg-info" style="width:{{ joueur.soif }}%"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Inventaire -->
+  <div class="col-12 col-lg-4">
+    <div class="panel-card h-100">
+      <div class="panel-card-header">
+        <i class="fas fa-backpack me-2"></i>Inventaire
+        <span class="badge bg-secondary ms-auto">{{ items|length }} types</span>
+      </div>
+      <div class="panel-card-body">
+        {% if items %}
+        {% for cat in ['nourriture','medical','arme','drogue','outil','finance'] %}
+        {% set cat_items = items|selectattr('cat','equalto',cat)|list %}
+        {% if cat_items %}
+        <div class="inv-category">{{ cat.capitalize() }}</div>
+        <div class="inv-grid">
+          {% for it in cat_items %}
+          <div class="inv-item" title="{{ it.nom }}">
+            <span class="inv-emoji">{{ it.emoji }}</span>
+            <span class="inv-qty">x{{ it.quantite }}</span>
+            <div class="inv-name">{{ it.nom }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% endfor %}
+        {% else %}
+        <div class="empty-state"><i class="fas fa-box-open fa-2x text-muted mb-2"></i><br>Sac vide</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Véhicules + Maison -->
+  <div class="col-12 col-lg-4">
+    <div class="panel-card mb-3">
+      <div class="panel-card-header"><i class="fas fa-car me-2"></i>Véhicules</div>
+      <div class="panel-card-body">
+        {% if vehicules %}
+        {% for v in vehicules %}
+        <div class="vehicle-row">
+          <span class="vehicle-emoji">{{ v.emoji }}</span>
+          <div class="vehicle-info">
+            <div class="fw-bold">{{ v.nom }} <span class="text-muted small">{{ v.plaque }}</span></div>
+            <div class="text-muted small">{{ v.couleur }} | {{ '✅ Assuré' if v.assure else '❌ Non assuré' }} | ⛽{{ v.carburant }}%</div>
+          </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state text-muted small">Aucun véhicule</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="panel-card">
+      <div class="panel-card-header"><i class="fas fa-home me-2"></i>Propriété</div>
+      <div class="panel-card-body">
+        {% if maison %}
+        <div class="fw-bold">{{ maison.adresse }}</div>
+        <div class="d-flex gap-2 mt-1 flex-wrap">
+          <span class="badge bg-warning text-dark">Niv. {{ maison.niveau }}/5</span>
+          <span class="badge bg-secondary">💰 ${{ "{:,}".format(maison.valeur) }}</span>
+          <span class="badge bg-info">🏧 ${{ "{:,}".format(maison.loyer) }}/j</span>
+        </div>
+        {% else %}
+        <div class="empty-state text-muted small">Sans propriété</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Transactions + Missions -->
+  <div class="col-12 col-lg-4">
+    <div class="panel-card mb-3">
+      <div class="panel-card-header"><i class="fas fa-receipt me-2"></i>Dernières transactions</div>
+      <div class="panel-card-body p-0">
+        {% if transactions %}
+        <div class="tx-list">
+          {% for tx in transactions %}
+          <div class="tx-row">
+            <div>
+              <div class="tx-type">{{ tx.type }}</div>
+              <div class="tx-desc text-muted small">{{ tx.description or '—' }}</div>
+            </div>
+            <div class="tx-amount {% if tx.type in ['gain','salaire','reception','admin_credit'] %}text-success{% else %}text-danger{% endif %}">
+              {% if tx.type in ['gain','salaire','reception','admin_credit'] %}+{% else %}-{% endif %}${{ "{:,}".format(tx.montant) }}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state text-muted small p-3">Aucune transaction</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="panel-card">
+      <div class="panel-card-header"><i class="fas fa-tasks me-2"></i>Missions du jour</div>
+      <div class="panel-card-body p-0">
+        {% if missions %}
+        {% for m in missions %}
+        <div class="mission-row">
+          <div class="mission-status">
+            {% if m.complete %}✅{% elif m.progres > 0 %}🔶{% else %}⬜{% endif %}
+          </div>
+          <div class="mission-info">
+            <div class="small">{{ m.description }}</div>
+            <div class="progress mt-1" style="height:4px">
+              <div class="progress-bar bg-warning" style="width:{{ [m.progres / m.objectif * 100, 100]|min }}%"></div>
+            </div>
+          </div>
+          <div class="mission-reward text-warning small">${{ "{:,}".format(m.recompense) }}</div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state text-muted small p-3">Lance /missions sur Discord</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Hex color filter workaround
+document.querySelectorAll('[style*="hex_color"]').forEach(el => {
+  el.style.background = '#2b2d31';
+});
+</script>
+{% endblock %}

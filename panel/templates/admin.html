@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel — Imperiale RP{% endblock %}
+{% block page_title %}<i class="fas fa-shield-alt me-2 text-danger"></i>Panel Administrateur{% endblock %}
+
+{% block content %}
+<!-- Stats globales -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card border-primary">
+      <div class="stat-icon text-primary"><i class="fas fa-users"></i></div>
+      <div class="stat-value">{{ stats.nb_joueurs }}</div>
+      <div class="stat-label">Joueurs</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card border-danger">
+      <div class="stat-icon text-danger"><i class="fas fa-skull-crossbones"></i></div>
+      <div class="stat-value">{{ stats.nb_gangs }}</div>
+      <div class="stat-label">Gangs</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card border-warning">
+      <div class="stat-icon text-warning"><i class="fas fa-car"></i></div>
+      <div class="stat-value">{{ stats.nb_vehicules }}</div>
+      <div class="stat-label">Véhicules</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card border-success">
+      <div class="stat-icon text-success"><i class="fas fa-coins"></i></div>
+      <div class="stat-value">${{ "{:,.0f}".format(stats.argent_total) }}</div>
+      <div class="stat-label">En circulation</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Actions rapides -->
+  <div class="col-12 col-lg-4">
+    <div class="panel-card mb-3">
+      <div class="panel-card-header text-warning"><i class="fas fa-bolt me-2"></i>Actions rapides</div>
+      <div class="panel-card-body">
+
+        <!-- Donner argent -->
+        <div class="admin-section">
+          <div class="admin-section-title">💰 Donner de l'argent</div>
+          <select id="a-joueur-argent" class="form-select form-select-sm bg-dark border-secondary mb-2">
+            {% for j in joueurs %}<option value="{{ j.discord_id }}">{{ j.nom }}</option>{% endfor %}
+          </select>
+          <div class="input-group input-group-sm mb-2">
+            <input type="number" id="a-montant" class="form-control bg-dark border-secondary" placeholder="Montant" min="1">
+            <select id="a-type" class="form-select bg-dark border-secondary" style="max-width:90px">
+              <option value="cash">Cash</option>
+              <option value="banque">Banque</option>
+            </select>
+          </div>
+          <button class="btn btn-success btn-sm w-100" onclick="adminArgent()">✅ Donner</button>
+        </div>
+
+        <!-- Donner item -->
+        <div class="admin-section mt-3">
+          <div class="admin-section-title">📦 Donner un item</div>
+          <select id="a-joueur-item" class="form-select form-select-sm bg-dark border-secondary mb-2">
+            {% for j in joueurs %}<option value="{{ j.discord_id }}">{{ j.nom }}</option>{% endfor %}
+          </select>
+          <select id="a-item" class="form-select form-select-sm bg-dark border-secondary mb-2">
+            {% for k, v in items_catalog.items() %}
+            <option value="{{ k }}">{{ v.emoji }} {{ v.nom }}</option>
+            {% endfor %}
+          </select>
+          <div class="input-group input-group-sm mb-2">
+            <input type="number" id="a-item-qty" class="form-control bg-dark border-secondary" placeholder="Quantité" value="1" min="1">
+          </div>
+          <button class="btn btn-info btn-sm w-100" onclick="adminItem()">📦 Donner item</button>
+        </div>
+
+        <!-- Changer métier -->
+        <div class="admin-section mt-3">
+          <div class="admin-section-title">💼 Changer le métier</div>
+          <select id="a-joueur-metier" class="form-select form-select-sm bg-dark border-secondary mb-2">
+            {% for j in joueurs %}<option value="{{ j.discord_id }}">{{ j.nom }}</option>{% endfor %}
+          </select>
+          <select id="a-metier" class="form-select form-select-sm bg-dark border-secondary mb-2">
+            {% for k, v in metiers.items() %}<option value="{{ k }}">{{ v.label }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-warning btn-sm w-100" onclick="adminMetier()">🔄 Changer</button>
+        </div>
+
+        <!-- Prison -->
+        <div class="admin-section mt-3">
+          <div class="admin-section-title">⛓️ Prison</div>
+          <select id="a-joueur-prison" class="form-select form-select-sm bg-dark border-secondary mb-2">
+            {% for j in joueurs %}<option value="{{ j.discord_id }}">{{ j.nom }}</option>{% endfor %}
+          </select>
+          <div class="input-group input-group-sm mb-2">
+            <input type="number" id="a-prison-min" class="form-control bg-dark border-secondary" placeholder="Minutes" value="10" min="1">
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-danger btn-sm flex-grow-1" onclick="adminPrison('emprisonner')">⛓️ Emprisonner</button>
+            <button class="btn btn-success btn-sm flex-grow-1" onclick="adminPrison('liberer')">🔓 Libérer</button>
+          </div>
+        </div>
+
+        <!-- Reset santé -->
+        <div class="admin-section mt-3">
+          <div class="admin-section-title">❤️ Reset santé/faim/soif</div>
+          <select id="a-joueur-sante" class="form-select form-select-sm bg-dark border-secondary mb-2">
+            {% for j in joueurs %}<option value="{{ j.discord_id }}">{{ j.nom }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-danger btn-sm w-100" onclick="adminResetSante()">❤️ Remettre à 100</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Liste joueurs -->
+  <div class="col-12 col-lg-8">
+    <div class="panel-card">
+      <div class="panel-card-header">
+        👥 Joueurs ({{ joueurs|length }})
+        <input type="text" id="search-joueur" class="form-control form-control-sm bg-dark border-secondary ms-auto" style="max-width:200px" placeholder="🔍 Rechercher..." oninput="filterJoueurs()">
+      </div>
+      <div class="panel-card-body p-0">
+        <div style="max-height:500px; overflow-y:auto">
+          <table class="table table-dark table-hover table-sm mb-0" id="table-joueurs">
+            <thead class="sticky-top" style="background:#1a1a2e"><tr>
+              <th>Joueur</th><th>Métier</th><th>Cash</th><th>Banque</th><th>Status</th>
+            </tr></thead>
+            <tbody>
+            {% for j in joueurs %}
+            <tr>
+              <td>
+                <div class="fw-bold">{{ j.nom }}</div>
+                <div class="text-muted" style="font-size:.7rem">{{ j.discord_id }}</div>
+              </td>
+              <td><span class="badge bg-secondary">{{ metiers.get(j.metier, {}).get('label', j.metier) }}</span></td>
+              <td class="text-warning">${{ "{:,}".format(j.argent_cash) }}</td>
+              <td class="text-success">${{ "{:,}".format(j.argent_banque) }}</td>
+              <td>
+                {% if j.en_prison %}
+                <span class="badge bg-danger">⛓️ Prison</span>
+                {% else %}
+                <span class="badge bg-success">✅ Libre</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gangs -->
+    <div class="panel-card mt-3">
+      <div class="panel-card-header">👥 Gangs ({{ gangs|length }})</div>
+      <div class="panel-card-body p-0">
+        <table class="table table-dark table-hover table-sm mb-0">
+          <thead><tr><th>Tag</th><th>Nom</th><th>Solde</th><th>Territoire</th></tr></thead>
+          <tbody>
+          {% for g in gangs %}
+          <tr>
+            <td><span class="badge bg-dark border border-secondary fw-bold">[{{ g.tag }}]</span></td>
+            <td>{{ g.nom }}</td>
+            <td class="text-success">${{ "{:,}".format(g.solde) }}</td>
+            <td class="text-muted small">{{ g.territoire }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="admin-toast" class="admin-toast" style="display:none"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showToast(msg, ok=true) {
+  const t = document.getElementById('admin-toast');
+  t.textContent = msg;
+  t.style.background = ok ? '#198754' : '#dc3545';
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 3000);
+}
+
+function adminPost(url, data, successMsg) {
+  fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) })
+    .then(r=>r.json())
+    .then(d => { if(d.success) showToast('✅ ' + (d.message || successMsg)); else showToast('❌ ' + d.error, false); });
+}
+
+function adminArgent() {
+  adminPost('/api/admin/argent', {
+    discord_id: document.getElementById('a-joueur-argent').value,
+    montant: document.getElementById('a-montant').value,
+    type: document.getElementById('a-type').value
+  }, 'Argent ajouté !');
+}
+
+function adminItem() {
+  adminPost('/api/admin/item', {
+    discord_id: document.getElementById('a-joueur-item').value,
+    item_id: document.getElementById('a-item').value,
+    quantite: document.getElementById('a-item-qty').value
+  }, 'Item ajouté !');
+}
+
+function adminMetier() {
+  adminPost('/api/admin/metier', {
+    discord_id: document.getElementById('a-joueur-metier').value,
+    metier: document.getElementById('a-metier').value
+  }, 'Métier changé !');
+}
+
+function adminPrison(action) {
+  adminPost('/api/admin/prison', {
+    discord_id: document.getElementById('a-joueur-prison').value,
+    action: action,
+    minutes: document.getElementById('a-prison-min').value
+  }, action === 'emprisonner' ? 'Emprisonné !' : 'Libéré !');
+}
+
+function adminResetSante() {
+  adminPost('/api/admin/reset_sante', {
+    discord_id: document.getElementById('a-joueur-sante').value
+  }, 'Santé remise à 100 !');
+}
+
+function filterJoueurs() {
+  const q = document.getElementById('search-joueur').value.toLowerCase();
+  document.querySelectorAll('#table-joueurs tbody tr').forEach(tr => {
+    tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

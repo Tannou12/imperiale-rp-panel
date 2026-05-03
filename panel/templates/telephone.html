@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}Téléphone — {{ joueur.nom }}{% endblock %}
+{% block page_title %}<i class="fas fa-mobile-alt me-2"></i>Smartphone RP{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+
+  <!-- PHONE VISUAL -->
+  <div class="col-12 col-md-4">
+    <div class="phone-frame">
+      <div class="phone-screen">
+        <div class="phone-status-bar">
+          <span>📶 IMPERIALE</span>
+          <span>🔋 100%</span>
+        </div>
+        <div class="phone-wallpaper">
+          <div class="phone-time">{{ "now" }}</div>
+          <div class="phone-apps">
+            <button class="phone-app" onclick="showTab('sms')">
+              <div class="phone-app-icon">💬</div>
+              <div class="phone-app-name">SMS</div>
+            </button>
+            <button class="phone-app" onclick="showTab('wallet')">
+              <div class="phone-app-icon">💰</div>
+              <div class="phone-app-name">Wallet</div>
+            </button>
+            <button class="phone-app" onclick="showTab('instagram')">
+              <div class="phone-app-icon">📸</div>
+              <div class="phone-app-name">Instagram</div>
+            </button>
+            <button class="phone-app" onclick="showTab('darkchat')">
+              <div class="phone-app-icon">🌑</div>
+              <div class="phone-app-name">DarkChat</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info joueur rapide -->
+    <div class="panel-card mt-3">
+      <div class="panel-card-body">
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">💵 Cash</span>
+          <span class="fw-bold text-warning">${{ "{:,}".format(joueur.argent_cash) }}</span>
+        </div>
+        <div class="d-flex justify-content-between mt-1">
+          <span class="text-muted">🏦 Banque</span>
+          <span class="fw-bold text-success">${{ "{:,}".format(joueur.argent_banque) }}</span>
+        </div>
+        <div class="d-flex justify-content-between mt-1">
+          <span class="text-muted">₿ Bitcoin</span>
+          <span class="fw-bold">{{ "%.4f"|format(joueur.crypto_btc) }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENU APPS -->
+  <div class="col-12 col-md-8">
+
+    <!-- SMS -->
+    <div id="tab-sms" class="tab-content-panel">
+      <div class="panel-card">
+        <div class="panel-card-header">
+          💬 SMS
+          <button class="btn btn-sm btn-primary ms-auto" onclick="showSMSForm()">✉️ Nouveau</button>
+        </div>
+        <div id="sms-form" class="p-3 border-bottom border-secondary" style="display:none">
+          <input type="text" id="sms-dest" class="form-control form-control-sm bg-dark border-secondary mb-2" placeholder="ID Discord destinataire">
+          <textarea id="sms-msg" class="form-control form-control-sm bg-dark border-secondary mb-2" rows="2" placeholder="Message..." maxlength="200"></textarea>
+          <button class="btn btn-sm btn-primary" onclick="envoyerSMS()">Envoyer</button>
+          <button class="btn btn-sm btn-secondary ms-1" onclick="document.getElementById('sms-form').style.display='none'">Annuler</button>
+        </div>
+        <ul class="nav nav-tabs px-3 pt-2 border-bottom border-secondary">
+          <li class="nav-item"><a class="nav-link active" href="#" onclick="switchSMS('recus',this)">📥 Reçus ({{ sms_recus|length }})</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" onclick="switchSMS('envoyes',this)">📤 Envoyés</a></li>
+        </ul>
+        <div id="sms-recus" class="sms-list">
+          {% if sms_recus %}
+          {% for sms in sms_recus %}
+          <div class="sms-row {% if not sms.lu %}unread{% endif %}">
+            <div class="sms-from">De: <code>{{ sms.de[:15] }}...</code></div>
+            <div class="sms-message">{{ sms.message }}</div>
+            <div class="sms-time text-muted small">{{ sms.created_at[:16] }}</div>
+          </div>
+          {% endfor %}
+          {% else %}
+          <div class="empty-state p-4 text-muted">Aucun message reçu</div>
+          {% endif %}
+        </div>
+        <div id="sms-envoyes" class="sms-list" style="display:none">
+          {% if sms_envoyes %}
+          {% for sms in sms_envoyes %}
+          <div class="sms-row">
+            <div class="sms-from">À: <code>{{ sms.a[:15] }}...</code></div>
+            <div class="sms-message">{{ sms.message }}</div>
+            <div class="sms-time text-muted small">{{ sms.created_at[:16] }}</div>
+          </div>
+          {% endfor %}
+          {% else %}
+          <div class="empty-state p-4 text-muted">Aucun message envoyé</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- WALLET -->
+    <div id="tab-wallet" class="tab-content-panel" style="display:none">
+      <div class="panel-card">
+        <div class="panel-card-header">💰 Wallet & Transactions</div>
+        <div class="panel-card-body">
+          <div class="row g-2 mb-3">
+            <div class="col-4 text-center">
+              <div class="stat-mini">💵<br><strong>${{ "{:,}".format(joueur.argent_cash) }}</strong><br><small class="text-muted">Cash</small></div>
+            </div>
+            <div class="col-4 text-center">
+              <div class="stat-mini">🏦<br><strong>${{ "{:,}".format(joueur.argent_banque) }}</strong><br><small class="text-muted">Banque</small></div>
+            </div>
+            <div class="col-4 text-center">
+              <div class="stat-mini">₿<br><strong>{{ "%.4f"|format(joueur.crypto_btc) }}</strong><br><small class="text-muted">BTC</small></div>
+            </div>
+          </div>
+          <div class="tx-list">
+            {% for tx in transactions %}
+            <div class="tx-row">
+              <div>
+                <div class="fw-bold small">{{ tx.type }}</div>
+                <div class="text-muted" style="font-size:.75rem">{{ tx.description or '—' }}</div>
+              </div>
+              <div class="{% if tx.type in ['gain','salaire','reception','admin_credit'] %}text-success{% else %}text-danger{% endif %} fw-bold">
+                {% if tx.type in ['gain','salaire','reception','admin_credit'] %}+{% else %}-{% endif %}${{ "{:,}".format(tx.montant) }}
+              </div>
+            </div>
+            {% else %}
+            <div class="empty-state text-muted small">Aucune transaction</div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INSTAGRAM -->
+    <div id="tab-instagram" class="tab-content-panel" style="display:none">
+      <div class="panel-card">
+        <div class="panel-card-header">
+          📸 Instagram RP
+          <button class="btn btn-sm btn-danger ms-auto" onclick="showIGForm()">+ Post</button>
+        </div>
+        <div id="ig-form" class="p-3 border-bottom border-secondary" style="display:none">
+          <textarea id="ig-content" class="form-control bg-dark border-secondary mb-2" rows="3" placeholder="Partage un moment..." maxlength="280"></textarea>
+          <button class="btn btn-sm btn-danger" onclick="posterIG()">Publier</button>
+          <button class="btn btn-sm btn-secondary ms-1" onclick="document.getElementById('ig-form').style.display='none'">Annuler</button>
+        </div>
+        <div class="panel-card-body p-0">
+          {% for post in ig_posts %}
+          <div class="ig-post">
+            <div class="ig-header">
+              <div class="ig-avatar">{{ post.auteur_id[:2].upper() }}</div>
+              <div>
+                <div class="fw-bold small">{{ post.auteur_id[:15] }}...</div>
+                <div class="text-muted" style="font-size:.7rem">{{ post.created_at[:10] }}</div>
+              </div>
+              <div class="ms-auto">❤️ {{ post.likes }}</div>
+            </div>
+            <div class="ig-content">{{ post.contenu }}</div>
+          </div>
+          {% else %}
+          <div class="empty-state p-4 text-muted">Aucun post. Sois le premier !</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- DARKCHAT -->
+    <div id="tab-darkchat" class="tab-content-panel" style="display:none">
+      <div class="panel-card">
+        <div class="panel-card-header" style="background:#1a1a2e">
+          🌑 DarkChat — <span class="text-danger">RÉSEAU ANONYME</span>
+        </div>
+        <div class="panel-card-body p-0" style="background:#0d0d1a">
+          {% for msg in darkchat %}
+          <div class="dark-msg">
+            <span class="dark-pseudo">👤 {{ msg.pseudo_anon }}</span>
+            <span class="dark-time text-muted">{{ msg.created_at[11:16] }}</span>
+            <div class="dark-content">{{ msg.message }}</div>
+          </div>
+          {% else %}
+          <div class="empty-state p-4 text-muted">Silence radio...</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showTab(tab) {
+  document.querySelectorAll('.tab-content-panel').forEach(el => el.style.display = 'none');
+  document.getElementById('tab-' + tab).style.display = 'block';
+}
+function showSMSForm() {
+  const f = document.getElementById('sms-form');
+  f.style.display = f.style.display === 'none' ? 'block' : 'none';
+}
+function switchSMS(type, link) {
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  link.classList.add('active');
+  document.getElementById('sms-recus').style.display = type === 'recus' ? 'block' : 'none';
+  document.getElementById('sms-envoyes').style.display = type === 'envoyes' ? 'block' : 'none';
+  return false;
+}
+function envoyerSMS() {
+  const dest = document.getElementById('sms-dest').value;
+  const msg = document.getElementById('sms-msg').value;
+  if (!dest || !msg) return alert('Remplis tous les champs.');
+  fetch('/api/sms/envoyer', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({destinataire: dest, message: msg})
+  }).then(r => r.json()).then(d => {
+    if (d.success) { alert('✅ SMS envoyé !'); location.reload(); }
+    else alert('❌ ' + d.error);
+  });
+}
+function showIGForm() {
+  const f = document.getElementById('ig-form');
+  f.style.display = f.style.display === 'none' ? 'block' : 'none';
+}
+function posterIG() {
+  const c = document.getElementById('ig-content').value;
+  if (!c) return;
+  fetch('/api/instagram/poster', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({contenu: c})
+  }).then(r => r.json()).then(d => {
+    if (d.success) { alert('✅ Posté !'); location.reload(); }
+  });
+}
+</script>
+{% endblock %}

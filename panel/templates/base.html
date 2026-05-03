@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Imperiale RP{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+{% if session.get('joueur_id') %}
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="logo-text">🏙️ IMPERIALE RP</div>
+    <small class="text-muted">Panel Joueur</small>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+      <i class="fas fa-th-large"></i> Dashboard
+    </a>
+    <a href="{{ url_for('telephone') }}" class="nav-item {% if request.endpoint == 'telephone' %}active{% endif %}">
+      <i class="fas fa-mobile-alt"></i> Téléphone
+    </a>
+    <a href="{{ url_for('classement') }}" class="nav-item {% if request.endpoint == 'classement' %}active{% endif %}">
+      <i class="fas fa-trophy"></i> Classement
+    </a>
+    {% if session.get('is_admin') %}
+    <a href="{{ url_for('admin') }}" class="nav-item admin-link {% if request.endpoint == 'admin' %}active{% endif %}">
+      <i class="fas fa-shield-alt"></i> Admin Panel
+    </a>
+    {% endif %}
+  </nav>
+  <div class="sidebar-footer">
+    <div class="player-badge">
+      <div class="player-avatar">{{ session.get('joueur_nom', '?')[0].upper() }}</div>
+      <div>
+        <div class="fw-bold text-truncate" style="max-width:130px">{{ session.get('joueur_nom') }}</div>
+        <small class="text-muted">{{ session.get('joueur_id')[:12] }}...</small>
+      </div>
+    </div>
+    <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline-danger mt-2 w-100">
+      <i class="fas fa-sign-out-alt"></i> Déconnexion
+    </a>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content" id="main-content">
+  <div class="topbar">
+    <button class="btn btn-sm btn-outline-secondary me-2" onclick="toggleSidebar()">
+      <i class="fas fa-bars"></i>
+    </button>
+    <span class="topbar-title">{% block page_title %}{% endblock %}</span>
+    <div class="ms-auto d-flex align-items-center gap-2">
+      <span class="badge bg-success">🟢 En ligne</span>
+    </div>
+  </div>
+  <div class="content-area">
+    {% block content %}{% endblock %}
+  </div>
+</div>
+
+{% else %}
+{% block content_nolayout %}{% endblock %}
+{% endif %}
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+  document.getElementById('main-content').classList.toggle('expanded');
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

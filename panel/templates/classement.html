@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Classement — Imperiale RP{% endblock %}
+{% block page_title %}<i class="fas fa-trophy me-2"></i>Classements{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-12 col-lg-7">
+    <div class="panel-card">
+      <div class="panel-card-header">🏆 Top Joueurs — Fortune</div>
+      <div class="panel-card-body p-0">
+        <table class="table table-dark table-hover mb-0">
+          <thead><tr><th>#</th><th>Joueur</th><th>Métier</th><th class="text-end">Fortune</th></tr></thead>
+          <tbody>
+          {% for j in joueurs %}
+          <tr {% if j.discord_id == session.get('joueur_id') %}class="table-warning text-dark"{% endif %}>
+            <td>
+              {% if loop.index == 1 %}🥇
+              {% elif loop.index == 2 %}🥈
+              {% elif loop.index == 3 %}🥉
+              {% else %}#{{ loop.index }}{% endif %}
+            </td>
+            <td class="fw-bold">{{ j.nom }}</td>
+            <td><span class="badge bg-secondary">{{ metiers.get(j.metier, {}).get('label', j.metier) }}</span></td>
+            <td class="text-end text-warning fw-bold">${{ "{:,}".format(j.total) }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-lg-5">
+    <div class="panel-card">
+      <div class="panel-card-header">👥 Top Gangs — Caisse</div>
+      <div class="panel-card-body p-0">
+        <table class="table table-dark table-hover mb-0">
+          <thead><tr><th>#</th><th>Gang</th><th>Membres</th><th class="text-end">Caisse</th></tr></thead>
+          <tbody>
+          {% for g in gangs %}
+          <tr>
+            <td>{% if loop.index <= 3 %}{{ ['🥇','🥈','🥉'][loop.index-1] }}{% else %}#{{ loop.index }}{% endif %}</td>
+            <td class="fw-bold">[{{ g.tag }}] {{ g.nom }}</td>
+            <td>{{ g.nb_membres }}</td>
+            <td class="text-end text-success fw-bold">${{ "{:,}".format(g.solde) }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Stats globales -->
+    <div class="panel-card mt-3">
+      <div class="panel-card-header">📊 Serveur en chiffres</div>
+      <div class="panel-card-body" id="server-stats">
+        <div class="text-muted small">Chargement...</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+fetch('/api/stats/global').then(r=>r.json()).then(d => {
+  document.getElementById('server-stats').innerHTML = `
+    <div class="row g-2 text-center">
+      <div class="col-6"><div class="stat-mini-sm">👥<br><strong>${d.joueurs}</strong><br><small class="text-muted">Joueurs</small></div></div>
+      <div class="col-6"><div class="stat-mini-sm">🔫<br><strong>${d.gangs}</strong><br><small class="text-muted">Gangs</small></div></div>
+      <div class="col-6"><div class="stat-mini-sm">💳<br><strong>${d.transactions}</strong><br><small class="text-muted">Transactions</small></div></div>
+      <div class="col-6"><div class="stat-mini-sm">💰<br><strong>$${Number(d.argent_en_circulation).toLocaleString()}</strong><br><small class="text-muted">En circulation</small></div></div>
+    </div>
+  `;
+});
+</script>
+{% endblock %}
